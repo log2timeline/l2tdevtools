@@ -33,6 +33,14 @@ class ProjectBuilder:
     # The distributions to build dpkg-source packages for.
     _DPKG_SOURCE_DISTRIBUTIONS = frozenset(["resolute"])
 
+    # The commands to install missing build dependencies per build target.
+    _INSTALL_COMMANDS = {
+        "dpkg": "sudo apt install",
+        "dpkg-source": "sudo apt install",
+        "rpm": "sudo dnf install",
+        "srpm": "sudo dnf install",
+    }
+
     def __init__(self, build_target, l2tdevtools_path, downloads_directory):
         """Initializes the project builder.
 
@@ -273,6 +281,23 @@ class ProjectBuilder:
         self._source_helpers[project_definition.name] = source_helper_object
 
         return True
+
+    def GetInstallCommand(self, package_names):
+        """Retrieves a command to install packages.
+
+        Args:
+          package_names (list[str]): names of the packages to install.
+
+        Returns:
+          str: command to install the packages or None if not available for
+              the build target.
+        """
+        install_command = self._INSTALL_COMMANDS.get(self._build_target, None)
+        if not install_command or not package_names:
+            return None
+
+        package_names = " ".join(package_names)
+        return f"{install_command:s} {package_names:s}"
 
     def ReadProjectDefinitions(self, path):
         """Reads project definitions.
@@ -585,6 +610,14 @@ def Main():
         print("Missing build dependencies:")
         for dependency in sorted(missing_build_dependencies):
             print(f"\t{dependency:s}")
+
+        install_command = project_builder.GetInstallCommand(
+            sorted(missing_build_dependencies)
+        )
+        if install_command:
+            print("")
+            print("To install run:")
+            print(install_command)
 
     if failed_builds:
         print("")
