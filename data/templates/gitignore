@@ -1,0 +1,31 @@
+# Files to ignore by git
+
+# Back-up files
+*~
+*.swp
+
+# Generic auto-generated build files
+*.pyc
+*.pyo
+
+# Specific auto-generated build files
+/.eggs
+/.tox
+/__pycache__
+/build/
+/dist/
+/${python_module_name}.egg-info
+
+# Code review files
+/.review
+
+# MacOS files
+.DS_Store
+
+# Pycharm files
+/.idea
+
+# Test coverage files
+.coverage
+coverage.xml
+tests-coverage.txt
