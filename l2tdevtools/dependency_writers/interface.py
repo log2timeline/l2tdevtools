@@ -98,18 +98,34 @@ class DependencyFileWriter:
             if test_dependency not in python_dependencies
         ]
 
-    def _GetPyPIPythonDependencies(self, exclude_version=False):
-        """Retrieves PyPI Python dependencies.
+    def _GetPyPIOptionalDependencies(self, exclude_version=False):
+        """Retrieves optional PyPI Python dependencies.
 
         Args:
           exclude_version (Optional[bool]): True if the version should be excluded
               from the dependency definitions.
 
         Returns:
+          dict[str, str]: optional extra names mapped to PyPI requirement strings.
+        """
+        return self._dependency_helper.GetOptionalInstallRequires(
+            exclude_version=exclude_version
+        )
+
+    def _GetPyPIPythonDependencies(self, exclude_version=False, exclude_optional=False):
+        """Retrieves PyPI Python dependencies.
+
+        Args:
+          exclude_version (Optional[bool]): True if the version should be excluded
+              from the dependency definitions.
+          exclude_optional (Optional[bool]): True if optional dependencies should
+              be excluded.
+
+        Returns:
           list[str]: PyPI package names of Python dependencies.
         """
         return self._dependency_helper.GetInstallRequires(
-            exclude_version=exclude_version
+            exclude_version=exclude_version, exclude_optional=exclude_optional
         )
 
     def _GetPyPITestDependencies(self, python_dependencies, exclude_version=False):

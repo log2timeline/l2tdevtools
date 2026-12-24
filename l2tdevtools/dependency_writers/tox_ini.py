@@ -85,12 +85,29 @@ class ToxIniWriter(interface.DependencyFileWriter):
         if paths_to_lint_yaml and self._project_definition.name != "l2tdevtools":
             envlist.append("yamllint")
 
+        optional_dependencies = self._GetPyPIOptionalDependencies()
+        if optional_dependencies:
+            extras_all = "extras = all\n"
+            extras_empty = "extras =\n"
+        else:
+            extras_all = ""
+            extras_empty = ""
+
+        run_tests_options = ""
+        if os.path.isfile("run_tests.py"):
+            with open("run_tests.py", "r", encoding="utf-8") as file_object:
+                if "--fail-unless-has-test-file" in file_object.read():
+                    run_tests_options = " --fail-unless-has-test-file"
+
         template_mappings = {
             "envlist": ",".join(envlist),
+            "extras_all": extras_all,
+            "extras_empty": extras_empty,
             "paths_to_lint_python": " ".join(sorted(paths_to_lint_python)),
             "paths_to_lint_yaml": " ".join(sorted(paths_to_lint_yaml)),
             "project_name": self._project_definition.name,
             "python_module_name": python_module_name,
+            "run_tests_options": run_tests_options,
         }
         file_content = []
 

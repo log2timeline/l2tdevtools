@@ -3,6 +3,7 @@
 
 import configparser
 import io
+import os
 import unittest
 
 from l2tdevtools import dependencies
@@ -192,6 +193,45 @@ class DependencyHelperTest(test_lib.BaseTestCase):
 
         install_requires = dependency_helper.GetInstallRequires()
         self.assertEqual(len(install_requires), 1)
+
+    def testGetOptionalInstallRequires(self):
+        """Tests the GetOptionalInstallRequires function."""
+        with test_lib.TempDirectory() as temp_directory:
+            dependencies_file = os.path.join(temp_directory, "dependencies.ini")
+            with open(dependencies_file, "w", encoding="utf-8") as file_object:
+                file_object.write(
+                    "[pykeramics]\n"
+                    "dpkg_name: python3-keramics\n"
+                    "is_optional: true\n"
+                    "minimum_version: 0.0.1\n"
+                    "pypi_name: pykeramics\n"
+                    "\n"
+                    "[xattr]\n"
+                    "dpkg_name: python3-xattr\n"
+                    "is_optional: true\n"
+                    "minimum_version: 0.7.2\n"
+                    "pypi_name: xattr\n"
+                    "\n"
+                    "[yaml]\n"
+                    "minimum_version: 3.10\n"
+                    "pypi_name: PyYAML\n"
+                )
+
+            dependency_helper = dependencies.DependencyHelper(
+                dependencies_file=dependencies_file
+            )
+
+        self.assertEqual(
+            dependency_helper.GetInstallRequires(exclude_optional=True),
+            ["PyYAML >= 3.10"],
+        )
+        self.assertEqual(
+            dependency_helper.GetOptionalInstallRequires(),
+            {
+                "keramics": "pykeramics >= 0.0.1",
+                "xattr": 'xattr >= 0.7.2 ; platform_system != \\"Windows\\"',
+            },
+        )
 
     def testGetPylintRcExtensionPkgs(self):
         """Tests the GetPylintRcExtensionPkgs function."""

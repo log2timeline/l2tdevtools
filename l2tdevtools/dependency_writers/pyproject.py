@@ -155,7 +155,7 @@ class PyprojectTomlWriter(interface.DependencyFileWriter):
         template_data = self._GenerateFromTemplate("project.toml", template_mappings)
         file_content.append(template_data)
 
-        python_dependencies = self._GetPyPIPythonDependencies()
+        python_dependencies = self._GetPyPIPythonDependencies(exclude_optional=True)
         if python_dependencies:
             file_content.append("dependencies = [\n")
             for dependency in python_dependencies:
@@ -163,6 +163,19 @@ class PyprojectTomlWriter(interface.DependencyFileWriter):
                 file_content.append(f'    "{dependency_string:s}",\n')
 
             file_content.append("]\n")
+
+        optional_dependencies = self._GetPyPIOptionalDependencies()
+        if optional_dependencies:
+            file_content.append("\n")
+            file_content.append("[project.optional-dependencies]\n")
+            file_content.append("all = [\n")
+            for dependency in sorted(optional_dependencies.values()):
+                file_content.append(f'    "{dependency:s}",\n')
+
+            file_content.append("]\n")
+
+            for extra_name, dependency in sorted(optional_dependencies.items()):
+                file_content.append(f'{extra_name:s} = ["{dependency:s}"]\n')
 
         if console_scripts:
             file_content.append("\n")
