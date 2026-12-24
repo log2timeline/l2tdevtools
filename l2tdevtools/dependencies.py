@@ -411,13 +411,53 @@ class DependencyHelper:
 
         return sorted(requires)
 
-    def _GetInstallRequires(self, dependencies, exclude_version=False):
+    def _FormatInstallRequires(self, dependency, exclude_version=False):
+        """Formats a dependency for pyproject.toml dependencies.
+
+        Args:
+          dependency (DependencyDefinition): dependency definition.
+          exclude_version (Optional[bool]): True if the version should be excluded
+              from the dependency definition.
+
+        Returns:
+          str: formatted dependency requirement or None if skipped.
+        """
+        if dependency.skip_requires:
+            return None
+
+        module_name = dependency.pypi_name or dependency.name
+
+        # Use the sqlite3 module provided by the standard library.
+        if module_name == "pysqlite":
+            return None
+
+        requires_part = []
+        if not exclude_version:
+            if dependency.minimum_version:
+                requires_part.append(f">= {dependency.minimum_version!s}")
+            if dependency.maximum_version:
+                requires_part.append(f"< {dependency.maximum_version!s}")
+
+        requires_string = module_name
+        if requires_part:
+            requires_string = " ".join([requires_string, ",".join(requires_part)])
+
+        if module_name in ("pyxattr", "xattr"):
+            requires_string = f'{requires_string:s} ; platform_system != \\"Windows\\"'
+
+        return requires_string
+
+    def _GetInstallRequires(
+        self, dependencies, exclude_version=False, exclude_optional=False
+    ):
         """Retrieves the setup.py installation requirements.
 
         Args:
           dependencies (dict[str, DependencyDefinition]): dependencies.
           exclude_version (Optional[bool]): True if the version should be excluded
               from the dependency definitions.
+          exclude_optional (Optional[bool]): True if optional dependencies should
+              be excluded.
 
         Returns:
           list[str]: dependency definitions for install_requires in setup.py.
@@ -426,32 +466,14 @@ class DependencyHelper:
         for dependency in sorted(
             dependencies.values(), key=lambda dependency: dependency.name
         ):
-            if dependency.skip_requires:
+            if exclude_optional and dependency.is_optional:
                 continue
 
-            module_name = dependency.pypi_name or dependency.name
-
-            # Use the sqlite3 module provided by the standard library.
-            if module_name == "pysqlite":
-                continue
-
-            requires_part = []
-            if not exclude_version:
-                if dependency.minimum_version:
-                    requires_part.append(f">= {dependency.minimum_version!s}")
-                if dependency.maximum_version:
-                    requires_part.append(f"< {dependency.maximum_version!s}")
-
-            requires_string = module_name
-            if requires_part:
-                requires_string = " ".join([requires_string, ",".join(requires_part)])
-
-            if module_name in ("pyxattr", "xattr"):
-                requires_string = (
-                    f'{requires_string:s} ; platform_system != \\"Windows\\"'
-                )
-
-            install_requires.append(requires_string)
+            requires_string = self._FormatInstallRequires(
+                dependency, exclude_version=exclude_version
+            )
+            if requires_string:
+                install_requires.append(requires_string)
 
         return sorted(install_requires)
 
@@ -547,12 +569,16 @@ class DependencyHelper:
 
         return self._GetL2TBinaries(dependencies)
 
-    def GetInstallRequires(self, exclude_version=False, test_dependencies=False):
+    def GetInstallRequires(
+        self, exclude_version=False, exclude_optional=False, test_dependencies=False
+    ):
         """Retrieves the setup.py installation requirements.
 
         Args:
           exclude_version (Optional[bool]): True if the version should be excluded
               from the dependency definitions.
+          exclude_optional (Optional[bool]): True if optional dependencies should
+              be excluded.
           test_dependencies (Optional[bool]): True if the test dependencies should
               returned instead of the regular dependencies.
 
@@ -564,7 +590,46 @@ class DependencyHelper:
         else:
             dependencies = self.dependencies
 
-        return self._GetInstallRequires(dependencies, exclude_version=exclude_version)
+        return self._GetInstallRequires(
+            dependencies,
+            exclude_version=exclude_version,
+            exclude_optional=exclude_optional,
+        )
+
+    def GetOptionalInstallRequires(self, exclude_version=False):
+        """Retrieves the optional pyproject.toml installation requirements.
+
+        Args:
+          exclude_version (Optional[bool]): True if the version should be excluded
+              from the dependency definitions.
+
+        Returns:
+          dict[str, str]: optional dependency extra names mapped to requirement
+              strings.
+        """
+        optional_requires = {}
+        for dependency in sorted(
+            self.dependencies.values(), key=lambda dependency: dependency.name
+        ):
+            if not dependency.is_optional:
+                continue
+
+            requires_string = self._FormatInstallRequires(
+                dependency, exclude_version=exclude_version
+            )
+            if not requires_string:
+                continue
+
+            if dependency.dpkg_name and dependency.dpkg_name.startswith("python3-"):
+                extra_name = dependency.dpkg_name[8:]
+            elif dependency.name.startswith("py"):
+                extra_name = dependency.name[2:]
+            else:
+                extra_name = dependency.name
+
+            optional_requires[extra_name] = requires_string
+
+        return optional_requires
 
     def GetPylintRcExtensionPkgs(self):
         """Retrieves the .pylintrc extension packages.

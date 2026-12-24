@@ -22,6 +22,7 @@ from l2tdevtools.dependency_writers import pylint_rc
 from l2tdevtools.dependency_writers import pyproject
 from l2tdevtools.dependency_writers import sphinx_docs
 from l2tdevtools.dependency_writers import tox_ini
+from l2tdevtools.dependency_writers import update_release
 
 
 def Main():
@@ -70,6 +71,7 @@ def Main():
         sphinx_docs.SphinxBuildConfigurationWriter,
         sphinx_docs.SphinxBuildRequirementsWriter,
         tox_ini.ToxIniWriter,
+        update_release.UpdateReleaseScriptWriter,
     ):
         if not os.path.exists(writer_class.PATH):
             continue
