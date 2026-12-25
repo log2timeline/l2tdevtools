@@ -19,7 +19,6 @@ class DependencyDefinition:
           not supported.
       name (str): name of (the Python module that provides) the dependency.
       pypi_name (str): name of the PyPI package that provides the dependency.
-      python3_only (bool): True if the dependency is only supported by Python 3.
       rpm_name (str): name of the rpm package that provides the dependency.
       skip_check (bool): True if the dependency should be skipped by the
           CheckDependencies or CheckTestDependencies methods of DependencyHelper.
@@ -42,7 +41,6 @@ class DependencyDefinition:
         self.minimum_version = None
         self.name = name
         self.pypi_name = None
-        self.python3_only = False
         self.rpm_name = None
         self.skip_check = None
         self.skip_requires = None
@@ -60,7 +58,6 @@ class DependencyDefinitionReader:
             "maximum_version",
             "minimum_version",
             "pypi_name",
-            "python3_only",
             "rpm_name",
             "skip_check",
             "skip_requires",
