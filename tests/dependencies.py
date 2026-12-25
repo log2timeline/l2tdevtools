@@ -170,6 +170,58 @@ class DependencyHelperTest(test_lib.BaseTestCase):
         dpkg_depends = dependency_helper.GetDPKGDepends()
         self.assertEqual(len(dpkg_depends), 1)
 
+    def testGetDPKGRecommends(self):
+        """Tests the GetDPKGRecommends function."""
+        with test_lib.TempDirectory() as temp_directory:
+            dependencies_file = os.path.join(temp_directory, "dependencies.ini")
+            with open(dependencies_file, "w", encoding="utf-8") as file_object:
+                file_object.write(
+                    "[pykeramics]\n"
+                    "dpkg_name: python3-keramics\n"
+                    "is_optional: true\n"
+                    "minimum_version: 0.0.1\n"
+                    "pypi_name: pykeramics\n"
+                    "\n"
+                    "[xattr]\n"
+                    "dpkg_name: python3-xattr\n"
+                    "is_optional: true\n"
+                    "minimum_version: 0.7.2\n"
+                    "pypi_name: xattr\n"
+                    "\n"
+                    "[yaml]\n"
+                    "dpkg_name: python3-yaml\n"
+                    "minimum_version: 3.10\n"
+                    "pypi_name: PyYAML\n"
+                )
+
+            dependency_helper = dependencies.DependencyHelper(
+                dependencies_file=dependencies_file
+            )
+
+        self.assertEqual(
+            dependency_helper.GetDPKGDepends(exclude_optional=True),
+            ["python3-yaml (>= 3.10)"],
+        )
+        self.assertEqual(
+            dependency_helper.GetDPKGDepends(),
+            [
+                "python3-keramics (>= 0.0.1)",
+                "python3-xattr (>= 0.7.2)",
+                "python3-yaml (>= 3.10)",
+            ],
+        )
+        self.assertEqual(
+            dependency_helper.GetDPKGRecommends(),
+            [
+                "python3-keramics (>= 0.0.1)",
+                "python3-xattr (>= 0.7.2)",
+            ],
+        )
+        self.assertEqual(
+            dependency_helper.GetDPKGRecommends(exclude_version=True),
+            ["python3-keramics", "python3-xattr"],
+        )
+
     def testGetL2TBinaries(self):
         """Tests the GetL2TBinaries function."""
         dependencies_file = self._GetTestFilePath(["dependencies.ini"])

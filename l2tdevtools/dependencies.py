@@ -19,7 +19,6 @@ class DependencyDefinition:
           not supported.
       name (str): name of (the Python module that provides) the dependency.
       pypi_name (str): name of the PyPI package that provides the dependency.
-      python2_only (bool): True if the dependency is only supported by Python 2.
       python3_only (bool): True if the dependency is only supported by Python 3.
       rpm_name (str): name of the rpm package that provides the dependency.
       skip_check (bool): True if the dependency should be skipped by the
@@ -43,7 +42,6 @@ class DependencyDefinition:
         self.minimum_version = None
         self.name = name
         self.pypi_name = None
-        self.python2_only = False
         self.python3_only = False
         self.rpm_name = None
         self.skip_check = None
@@ -62,7 +60,6 @@ class DependencyDefinitionReader:
             "maximum_version",
             "minimum_version",
             "pypi_name",
-            "python2_only",
             "python3_only",
             "rpm_name",
             "skip_check",
@@ -381,13 +378,39 @@ class DependencyHelper:
 
     # The following functions should not be included in utils/dependencies.py
 
-    def _GetDPKGDepends(self, dependencies, exclude_version=False):
+    def _FormatDPKGDepends(self, dependency, exclude_version=False):
+        """Formats a dependency for a DPKG control file.
+
+        Args:
+          dependency (DependencyDefinition): dependency definition.
+          exclude_version (Optional[bool]): True if the version should be excluded
+              from the dependency definition.
+
+        Returns:
+          str: formatted DPKG dependency requirement.
+        """
+        module_name = dependency.dpkg_name or dependency.name
+        if "python2" in module_name:
+            module_name = module_name.replace("python2", "python3")
+        elif "python3" not in module_name:
+            module_name = module_name.replace("python", "python3")
+
+        if exclude_version or not dependency.minimum_version:
+            return module_name
+
+        return f"{module_name:s} (>= {dependency.minimum_version:s})"
+
+    def _GetDPKGDepends(
+        self, dependencies, exclude_version=False, exclude_optional=False
+    ):
         """Retrieves the DPKG control file installation requirements.
 
         Args:
           dependencies (dict[str, DependencyDefinition]): dependencies.
           exclude_version (Optional[bool]): True if the version should be excluded
               from the dependency definitions.
+          exclude_optional (Optional[bool]): True if optional dependencies should
+              be excluded.
 
         Returns:
           list[str]: dependency definitions for requires for DPKG control file.
@@ -396,17 +419,12 @@ class DependencyHelper:
         for dependency in sorted(
             dependencies.values(), key=lambda dependency: dependency.name
         ):
-            module_name = dependency.dpkg_name or dependency.name
-            if "python2" in module_name:
-                module_name = module_name.replace("python2", "python3")
-            elif "python3" not in module_name:
-                module_name = module_name.replace("python", "python3")
+            if exclude_optional and dependency.is_optional:
+                continue
 
-            if exclude_version or not dependency.minimum_version:
-                requires_string = module_name
-            else:
-                requires_string = f"{module_name:s} (>= {dependency.minimum_version:s})"
-
+            requires_string = self._FormatDPKGDepends(
+                dependency, exclude_version=exclude_version
+            )
             requires.append(requires_string)
 
         return sorted(requires)
@@ -533,12 +551,16 @@ class DependencyHelper:
 
         return sorted(requires)
 
-    def GetDPKGDepends(self, exclude_version=False, test_dependencies=False):
+    def GetDPKGDepends(
+        self, exclude_version=False, exclude_optional=False, test_dependencies=False
+    ):
         """Retrieves the DPKG control file installation requirements.
 
         Args:
           exclude_version (Optional[bool]): True if the version should be excluded
               from the dependency definitions.
+          exclude_optional (Optional[bool]): True if optional dependencies should
+              be excluded.
           test_dependencies (Optional[bool]): True if the test dependencies should
               returned instead of the regular dependencies.
 
@@ -550,7 +572,35 @@ class DependencyHelper:
         else:
             dependencies = self.dependencies
 
-        return self._GetDPKGDepends(dependencies, exclude_version=exclude_version)
+        return self._GetDPKGDepends(
+            dependencies,
+            exclude_version=exclude_version,
+            exclude_optional=exclude_optional,
+        )
+
+    def GetDPKGRecommends(self, exclude_version=False):
+        """Retrieves the DPKG control file recommended requirements.
+
+        Args:
+          exclude_version (Optional[bool]): True if the version should be excluded
+              from the dependency definitions.
+
+        Returns:
+          list[str]: dependency definitions for recommends for DPKG control file.
+        """
+        recommends = []
+        for dependency in sorted(
+            self.dependencies.values(), key=lambda dependency: dependency.name
+        ):
+            if not dependency.is_optional:
+                continue
+
+            recommends_string = self._FormatDPKGDepends(
+                dependency, exclude_version=exclude_version
+            )
+            recommends.append(recommends_string)
+
+        return sorted(recommends)
 
     def GetL2TBinaries(self, test_dependencies=False):
         """Retrieves the l2tbinaries requirements.
