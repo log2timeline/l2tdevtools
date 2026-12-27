@@ -70,6 +70,7 @@ class ToxIniWriterTest(test_lib.BaseTestCase):
                 os.chdir(current_working_directory)
 
         self.assertIn("[testenv]\ndownload = True\nextras = all\n", file_content)
+        self.assertIn("  PIP_CACHE_DIR\n  PKG_CONFIG_PATH\n", file_content)
         self.assertIn("python run_tests.py --fail-unless-has-test-file\n", file_content)
         self.assertIn("[testenv:black]\nskip_install = True\nextras =\n", file_content)
         self.assertIn("[testenv:pylint]\nextras = all\npip_pre = True\n", file_content)
