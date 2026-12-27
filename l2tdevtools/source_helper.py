@@ -260,7 +260,7 @@ class SourcePackageHelper(SourceHelper):
                     )
                     continue
 
-                archive.extract(tar_info)
+                archive.extract(tar_info, filter="data")
 
         return directory_name
 
