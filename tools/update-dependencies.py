@@ -12,15 +12,17 @@ from l2tdevtools.helpers import project
 from l2tdevtools.dependency_writers import check_dependencies
 from l2tdevtools.dependency_writers import dependencies_py
 from l2tdevtools.dependency_writers import dpkg
-from l2tdevtools.dependency_writers import github_actions
 from l2tdevtools.dependency_writers import gift_copr
 from l2tdevtools.dependency_writers import gift_ppa
+from l2tdevtools.dependency_writers import gitignore
+from l2tdevtools.dependency_writers import github_actions
 from l2tdevtools.dependency_writers import jenkins_scripts
 from l2tdevtools.dependency_writers import linux_scripts
 from l2tdevtools.dependency_writers import pylint_rc
 from l2tdevtools.dependency_writers import pyproject
 from l2tdevtools.dependency_writers import sphinx_docs
 from l2tdevtools.dependency_writers import tox_ini
+from l2tdevtools.dependency_writers import update_release
 
 
 def Main():
@@ -39,7 +41,11 @@ def Main():
 
     dependencies_helper = dependencies.DependencyHelper()
 
-    for writer_class in (pylint_rc.PylintRcWriter, pyproject.PyprojectTomlWriter):
+    for writer_class in (
+        gitignore.GitIgnoreWriter,
+        pylint_rc.PylintRcWriter,
+        pyproject.PyprojectTomlWriter,
+    ):
         writer = writer_class(l2tdevtools_path, project_definition, dependencies_helper)
         writer.Write()
 
@@ -65,6 +71,7 @@ def Main():
         sphinx_docs.SphinxBuildConfigurationWriter,
         sphinx_docs.SphinxBuildRequirementsWriter,
         tox_ini.ToxIniWriter,
+        update_release.UpdateReleaseScriptWriter,
     ):
         if not os.path.exists(writer_class.PATH):
             continue

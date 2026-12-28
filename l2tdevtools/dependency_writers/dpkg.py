@@ -107,7 +107,15 @@ class DPKGControlWriter(interface.DependencyFileWriter):
             )
             file_content.extend(self._DATA_PACKAGE)
 
-        file_content.extend(self._PYTHON3_PACKAGE)
+        python3_dependencies = self._dependency_helper.GetDPKGDepends(
+            exclude_optional=True
+        )
+        python3_recommends = self._dependency_helper.GetDPKGRecommends()
+
+        python3_package = list(self._PYTHON3_PACKAGE)
+        if python3_recommends:
+            python3_package.insert(3, "Recommends: {python3_recommends:s}")
+        file_content.extend(python3_package)
 
         if (
             os.path.isdir("scripts")
@@ -124,7 +132,6 @@ class DPKGControlWriter(interface.DependencyFileWriter):
                 )
             ]
         )
-        python3_dependencies = self._dependency_helper.GetDPKGDepends()
 
         if data_dependency:
             python3_dependencies.insert(0, data_dependency)
@@ -132,6 +139,8 @@ class DPKGControlWriter(interface.DependencyFileWriter):
         python3_dependencies = ", ".join(python3_dependencies)
         if python3_dependencies:
             python3_dependencies = f"{python3_dependencies:s}, "
+
+        python3_recommends = ", ".join(python3_recommends)
 
         build_dependencies = [
             "python3-all (>= 3.10~)",
@@ -151,6 +160,7 @@ class DPKGControlWriter(interface.DependencyFileWriter):
             "python_module_description": python_module_description,
             "python_module_name": python_module_name,
             "python3_dependencies": python3_dependencies,
+            "python3_recommends": python3_recommends,
             "tools_description": tools_description,
             "tool_description_long": tool_description_long,
         }

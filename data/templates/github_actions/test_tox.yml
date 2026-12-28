@@ -50,10 +50,18 @@ jobs:
         add-apt-repository -y ppa:gift/dev
         apt update -q
         apt install -y build-essential git ${dpkg_dev_dependencies} python$${{ matrix.python-version }} python$${{ matrix.python-version }}-dev python$${{ matrix.python-version }}-venv ${dpkg_dependencies}
+    - name: Cache pip wheels
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: /root/.cache/pip
+        key: ubuntu-26.04-pip-$${{ matrix.python-version }}-$${{ hashFiles('pyproject.toml', 'tox.ini') }}
+        restore-keys: |
+          ubuntu-26.04-pip-$${{ matrix.python-version }}-
     - name: Run tests
       env:
         CPATH: /usr/include/python$${{ matrix.python-version }}
         LANG: en_US.UTF-8
+        PIP_CACHE_DIR: /root/.cache/pip
       run: |
         tox -e $${{ matrix.toxenv }},wheel
   coverage:

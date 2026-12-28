@@ -1,7 +1,7 @@
 
 [testenv:yamllint]
-skipsdist = True
-pip_pre = True
+skip_install = True
+${extras_empty}pip_pre = True
 passenv =
   CFLAGS
   CPATH
