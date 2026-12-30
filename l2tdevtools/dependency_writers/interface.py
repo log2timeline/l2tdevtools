@@ -128,7 +128,9 @@ class DependencyFileWriter:
             exclude_version=exclude_version, exclude_optional=exclude_optional
         )
 
-    def _GetPyPITestDependencies(self, python_dependencies, exclude_version=False):
+    def _GetPyPITestDependencies(
+        self, python_dependencies, exclude_version=False, exclude_optional=False
+    ):
         """Retrieves PyPI test dependencies.
 
         Args:
@@ -136,12 +138,16 @@ class DependencyFileWriter:
               dependencies.
           exclude_version (Optional[bool]): True if the version should be excluded
               from the dependency definitions.
+          exclude_optional (Optional[bool]): True if optional test dependencies
+              should be excluded.
 
         Returns:
           list[str]: PyPI package names of test dependencies.
         """
         test_dependencies = self._dependency_helper.GetInstallRequires(
-            exclude_version=exclude_version, test_dependencies=True
+            exclude_version=exclude_version,
+            exclude_optional=exclude_optional,
+            test_dependencies=True,
         )
 
         return [

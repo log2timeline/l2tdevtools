@@ -101,6 +101,65 @@ class ToxIniWriterTest(test_lib.BaseTestCase):
         self.assertIn(
             "[testenv:black]\nskip_install = True\npip_pre = True\n", file_content
         )
+        self.assertNotIn("[testenv:benchmark]", file_content)
+
+        # With test dependencies and benchmarks.
+        with test_lib.TempDirectory() as temp_directory:
+            test_dependencies_file = os.path.join(
+                temp_directory, "test_dependencies.ini"
+            )
+            with open(test_dependencies_file, "w", encoding="utf-8") as file_object:
+                file_object.write(
+                    "[fakeredis]\n"
+                    "is_optional: true\n"
+                    "minimum_version: 1.4.1\n"
+                    "\n"
+                    "[pbr]\n"
+                    "minimum_version: 4.2.0\n"
+                )
+
+            dependency_helper = dependencies.DependencyHelper(
+                dependencies_file=dependencies_file,
+                test_dependencies_file=test_dependencies_file,
+            )
+            writer = tox_ini.ToxIniWriter(
+                l2tdevtools_path, project_definition, dependency_helper
+            )
+
+            current_working_directory = os.getcwd()
+            try:
+                os.chdir(temp_directory)
+                os.makedirs("benchmarks")
+                os.makedirs("tests")
+                writer.Write()
+
+                with open("tox.ini", "r", encoding="utf-8") as file_object:
+                    file_content = file_object.read()
+            finally:
+                os.chdir(current_working_directory)
+
+        self.assertIn(
+            (
+                "  coverage: coverage\n"
+                "  coverage: pbr >= 4.2.0\n"
+                "  py3{10,11,12,13,14,15}: pbr >= 4.2.0\n"
+                "  wheel:\n"
+            ),
+            file_content,
+        )
+        self.assertIn(
+            (
+                "[testenv:benchmark]\n"
+                "deps =\n"
+                "  pbr >= 4.2.0\n"
+                "  pytest-benchmark\n"
+                "commands =\n"
+                "  python -m pytest benchmarks\n"
+            ),
+            file_content,
+        )
+        self.assertNotIn("fakeredis", file_content)
+        self.assertIn("  pylint --rcfile=.pylintrc benchmarks tests\n", file_content)
 
 
 if __name__ == "__main__":
