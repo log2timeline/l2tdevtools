@@ -104,16 +104,28 @@ class ToxIniWriterTest(test_lib.BaseTestCase):
         self.assertNotIn("[testenv:benchmark]", file_content)
 
         # With test dependencies and benchmarks.
-        test_dependencies_file = self._GetTestFilePath(["test_dependencies.ini"])
-        dependency_helper = dependencies.DependencyHelper(
-            dependencies_file=dependencies_file,
-            test_dependencies_file=test_dependencies_file,
-        )
-        writer = tox_ini.ToxIniWriter(
-            l2tdevtools_path, project_definition, dependency_helper
-        )
-
         with test_lib.TempDirectory() as temp_directory:
+            test_dependencies_file = os.path.join(
+                temp_directory, "test_dependencies.ini"
+            )
+            with open(test_dependencies_file, "w", encoding="utf-8") as file_object:
+                file_object.write(
+                    "[fakeredis]\n"
+                    "is_optional: true\n"
+                    "minimum_version: 1.4.1\n"
+                    "\n"
+                    "[pbr]\n"
+                    "minimum_version: 4.2.0\n"
+                )
+
+            dependency_helper = dependencies.DependencyHelper(
+                dependencies_file=dependencies_file,
+                test_dependencies_file=test_dependencies_file,
+            )
+            writer = tox_ini.ToxIniWriter(
+                l2tdevtools_path, project_definition, dependency_helper
+            )
+
             current_working_directory = os.getcwd()
             try:
                 os.chdir(temp_directory)
@@ -146,6 +158,7 @@ class ToxIniWriterTest(test_lib.BaseTestCase):
             ),
             file_content,
         )
+        self.assertNotIn("fakeredis", file_content)
         self.assertIn("  pylint --rcfile=.pylintrc benchmarks tests\n", file_content)
 
 
